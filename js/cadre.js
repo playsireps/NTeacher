@@ -6,11 +6,11 @@ const DON = () => 'nom affiché de l’élève (par défaut prénom et initiale)
 const fin = () => (NT.d.fin ? NT.dateLongue(NT.d.fin) + ' ' + NT.d.fin.slice(0, 4) : 'date à fixer dans les réglages');
 
 NT.DOCS = {
-  accord: ['Demande d’accord au chef d’établissement', () => `Objet : demande d’accord pour utiliser l’application NTeacher en EPS
+  accord: ['Demande d’accord au chef d’établissement', () => `Objet : demande d’accord pour utiliser l’application N’Teacher en EPS
 
 Bonjour,
 
-Je souhaite utiliser NTeacher pour préparer mes cours d’EPS, faire l’appel et suivre les acquis de mes élèves. Comme l’application enregistre des données d’élèves, j’ai besoin de votre accord avant de commencer, et de l’avis du délégué à la protection des données.
+Je souhaite utiliser N’Teacher pour préparer mes cours d’EPS, faire l’appel et suivre les acquis de mes élèves. Comme l’application enregistre des données d’élèves, j’ai besoin de votre accord avant de commencer, et de l’avis du délégué à la protection des données.
 
 Ce qui serait enregistré : ${DON()}. ${NT.d.adapt.on ? 'Les adaptations peuvent révéler l’état de santé : j’ai besoin de votre validation expresse et de l’avis du DPO sur l’exception de l’article 9 du RGPD. Aucun motif, aucun certificat numérisé' : 'Aucune donnée de santé'}, aucune adresse, aucune coordonnée de la famille, aucune photo.
 
@@ -32,7 +32,7 @@ Professeur d’EPS`],
   notice: ['Notice pour les élèves et les familles', () => `Suivi des élèves en EPS : information sur les données personnelles
 Projet à faire valider par l’établissement
 
-L’enseignant d’EPS utilise l’application NTeacher pour organiser ses cours.
+L’enseignant d’EPS utilise l’application N’Teacher pour organiser ses cours.
 
 Responsable du traitement : ${R().resp}
 Délégué à la protection des données : ${R().dpo}
@@ -47,7 +47,7 @@ Décision automatisée : aucune. Il n’y a pas d’intelligence artificielle.
 
 Vos droits : vous pouvez demander à voir, corriger ou limiter ces données et, selon le cas, les effacer ou vous opposer à leur utilisation. Adressez-vous à l’établissement ou au délégué à la protection des données. La réponse est due en principe dans le mois.
 Si la réponse ne vous convient pas, vous pouvez saisir la CNIL sur www.cnil.fr.`],
-  registre: ['Fiche pour le registre des traitements', () => `Fiche de registre : suivi des élèves en EPS avec NTeacher
+  registre: ['Fiche pour le registre des traitements', () => `Fiche de registre : suivi des élèves en EPS avec N’Teacher
 Projet à compléter et valider par le responsable du traitement et le DPO
 
 Responsable du traitement : ${R().resp}
@@ -84,16 +84,16 @@ Bien cordialement,
 };
 
 /* Premier lancement : un code, puis la liste. */
-V.bienvenue = () => '<section class="bien"><img src="assets/logo.png" alt="NTeacher" width="300" height="300"><div><h1>Bienvenue</h1>' + V.poser(true) +
-  (NT.coffre.possible() ? '<form data-f="proteger"><input class="invisible" type="text" autocomplete="username" value="NTeacher" tabindex="-1" aria-hidden="true" readonly>' +
+V.bienvenue = () => '<section class="bien"><img src="assets/logo.png" alt="N’Teacher" width="300" height="300"><div><h1>Bienvenue</h1>' + V.poser(true) +
+  (NT.coffre.possible() ? '<form data-f="proteger"><input class="invisible" type="text" autocomplete="username" value="N’Teacher" tabindex="-1" aria-hidden="true" readonly>' +
     F.ch('n-1', 'Choisissez un code', '<input id="n-1" type="password" autocomplete="new-password" minlength="8" required aria-describedby="n-1-a">', 'Au moins 8 caractères. Il chiffre vos données sur cet appareil. Un code oublié ne peut pas être retrouvé.') +
     F.ch('n-2', 'Répétez-le', '<input id="n-2" type="password" autocomplete="new-password" required>') + '<input id="n-3" type="hidden" value="' + NT.finAnnee(new Date()) + '"><p class="err" id="err" role="alert"></p><button class="b plein gros" id="b-prot">Commencer</button></form>' : '<p class="att">Ce navigateur ne permet pas le chiffrement. Vous pouvez seulement essayer les exemples.</p>') +
   '<div class="acts haut">' + F.btn('essayer', 'Essayer avec des exemples') + '<a class="b nu" href="#partager">Restaurer une sauvegarde</a></div><p class="note">Vos données restent sur cet appareil. Elles seront effacées le ' + NT.dateLongue(NT.finAnnee(new Date())) + ', date modifiable dans les réglages.</p></div></section>';
 /* Installation : bouton quand le navigateur le propose, consigne sur iPad et iPhone. */
 V.poser = court => { const pwa = !!document.querySelector('link[rel=manifest]') && /^http/.test(location.protocol), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (NT.installee()) return court ? '' : '<p>NTeacher est installée sur cet appareil. ' + NT.ui.hors + '</p>';
-  if (!pwa) return court ? '' : '<p>' + NT.ui.hors + ' L’installation se fait depuis l’adresse où vous déposez NTeacher.</p>';
-  if (NT.poser) return '<div class="pose"><p>Installez NTeacher pour l’ouvrir comme une application, même sans connexion.</p>' + F.btn('installer', 'Installer l’application', 'vert') + '</div>';
+  if (NT.installee()) return court ? '' : '<p>N’Teacher est installée sur cet appareil. ' + NT.ui.hors + '</p>';
+  if (!pwa) return court ? '' : '<p>' + NT.ui.hors + ' L’installation se fait depuis l’adresse où vous déposez N’Teacher.</p>';
+  if (NT.poser) return '<div class="pose"><p>Installez N’Teacher pour l’ouvrir comme une application, même sans connexion.</p>' + F.btn('installer', 'Installer l’application', 'vert') + '</div>';
   if (ios) return '<div class="pose"><p><b>Installez d’abord l’application</b>, puis ouvrez-la par son icône pour choisir votre code :</p><ol class="inc"><li>touchez Partager dans Safari ;</li><li>choisissez « Sur l’écran d’accueil ».</li></ol></div>';
   return court ? '' : '<p>Ouvrez le menu du navigateur, puis « Installer » ou « Ajouter à l’écran d’accueil ». ' + NT.ui.hors + '</p>'; };
 V.accord = () => { const a = NT.d.accord || { resp: '', dpo: '', base: '', le: NT.iso(new Date()) };

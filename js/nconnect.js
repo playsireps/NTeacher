@@ -1,5 +1,5 @@
 /* NConnect par fichier, sans connexion. Format provisoire « version 0 », à aligner sur la spécification commune.
-   Les élèves y portent une référence propre à chaque échange ; la correspondance reste dans NTeacher. */
+   Les élèves y portent une référence propre à chaque échange ; la correspondance reste dans N’Teacher. */
 {
 const X = NT.X = {}, T = NT.texte, par = (l, id) => l.filter(x => x.id === id)[0];
 /* Emplacements prévus. NStudio : rien n'est transmis tant que « actif » est faux. */
@@ -9,7 +9,7 @@ X.creer = (d, cy, o) => { const c = par(d.classes, cy.classe), refs = {}, inv = 
   const f = { format: 'nconnect', version: 0, sens: 'aller', echange: ech.id, emetteur: 'NTeacher', cree: j, activite: { apsa: cy.apsa, champ: cy.ca, debut: cy.du, fin: cy.au }, eleves: c.eleves.map(x => ({ ref: inv[x.id], etiquette: o.noms ? NT.nomE(x) : x.code })) };
   if (o.groupes) f.groupes = d.cfgs.filter(g => !g.archive && g.classes.indexOf(c.id) >= 0 && (!g.cycle || g.cycle === cy.id)).map(g => { const m = NT.C.membres(g, j); return { nom: g.nom, groupes: g.groupes.map(x => ({ nom: x.nom, eleves: Object.keys(m).filter(e => m[e] === x.id && inv[e]).map(e => inv[e]) })) }; });
   if (o.seances) f.seances = NT.C.seances(cy).map(s => { const l = par(d.lecons, s.lecon); return { date: s.date, heure: s.h, duree: s.duree, titre: l ? l.titre : '', objectif: l ? (l.je + (l.pour ? ' pour ' + l.pour : '')) : '' }; });
-  if (o.cols) f.attendus = d.cols.filter(k => k.cycle === cy.id && ['formule', 'bareme'].indexOf(k.type) < 0).map(k => ({ cle: k.id, nom: k.nom, type: k.type, max: k.type === 'note' ? k.max : undefined }));
+  if (o.cols) f.attendus = d.cols.filter(k => k.cycle === cy.id && TY.indexOf(k.type) >= 0).map(k => ({ cle: k.id, nom: k.nom, type: k.type, max: k.type === 'note' ? k.max : undefined }));
   d.echanges.push(ech); d.echanges = d.echanges.slice(-200); return f; };
 const TY = ['note', 'nombre', 'temps', 'distance', 'pourcent', 'comp', 'texte', 'case', 'date'];
 /* Résultats reçus : { format:'nconnect', sens:'retour', echange, resultats:[{ ref, cle?, nom, type, max?, valeur }] } */
