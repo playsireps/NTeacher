@@ -2,7 +2,7 @@
 {
 const e = NT.esc, V = NT.V, F = NT.O; // F : fabriques de formulaire partagées par vues.js
 const R = () => (NT.d.accord ? NT.d.accord : { resp: '[responsable du traitement à indiquer]', dpo: '[coordonnées du DPO à indiquer]', base: '[base légale à confirmer]' });
-const DON = () => 'nom affiché de l’élève (par défaut prénom et initiale), classe, présence, groupe et degrés de maîtrise' + (NT.d.adapt.on ? ', adaptations du cours (type, dates et origine : mot des parents ou certificat médical, sans motif)' : '');
+const DON = () => 'nom affiché de l’élève (par défaut prénom et initiale), classe, présence, groupe et degrés de maîtrise' + (NT.champsE().length ? ', ainsi que : ' + NT.champsE().join(', ') : '') + (NT.d.adapt.on ? ', adaptations du cours (type, dates et origine : mot des parents ou certificat médical, sans motif)' : '');
 const fin = () => (NT.d.fin ? NT.dateLongue(NT.d.fin) + ' ' + NT.d.fin.slice(0, 4) : 'date à fixer dans les réglages');
 
 NT.DOCS = {
@@ -12,7 +12,7 @@ Bonjour,
 
 Je souhaite utiliser N’Teacher pour préparer mes cours d’EPS, faire l’appel et suivre les acquis de mes élèves. Comme l’application enregistre des données d’élèves, j’ai besoin de votre accord avant de commencer, et de l’avis du délégué à la protection des données.
 
-Ce qui serait enregistré : ${DON()}. ${NT.d.adapt.on ? 'Les adaptations peuvent révéler l’état de santé : j’ai besoin de votre validation expresse et de l’avis du DPO sur l’exception de l’article 9 du RGPD. Aucun motif, aucun certificat numérisé' : 'Aucune donnée de santé'}, aucune donnée de famille, d’adresse ou de naissance, aucune photo.
+Ce qui serait enregistré : ${DON()}. ${NT.d.adapt.on ? 'Les adaptations peuvent révéler l’état de santé : j’ai besoin de votre validation expresse et de l’avis du DPO sur l’exception de l’article 9 du RGPD. Aucun motif, aucun certificat numérisé' : 'Aucune donnée de santé'}, aucune adresse, aucune coordonnée de la famille, aucune photo.
 
 Où : uniquement sur mon appareil professionnel, chiffré par un code que je suis seul à connaître. L’application n’a ni compte, ni serveur de données, ni publicité, ni intelligence artificielle.
 
@@ -102,20 +102,9 @@ V.accord = () => { const a = NT.d.accord || { resp: '', dpo: '', base: '', le: N
     F.ch('a-ba', 'Base légale retenue', F.inp('a-ba', a.base, 'required maxlength="200" aria-describedby="a-ba-a"'), 'À reprendre de la réponse de l’établissement. Selon la CNIL, ce peut être la mission d’intérêt public.') + F.ch('a-le', 'Date de l’accord', F.inp('a-le', a.le, 'type="date" required')) + '</div>' +
     '<label class="cas"><input type="checkbox" id="a-ok" required> <span>J’ai reçu cet accord.</span></label><button class="b plein">Enregistrer l’accord</button></form><p class="note">C’est votre déclaration. L’application ne la vérifie pas et n’affiche aucun label de conformité.</p>'; };
 
-V.importer = () => { const m = NT.imp; if (!m) return '<a class="ret" href="#classes">Mes classes</a>' + F.titre('Importer une liste') + '<div class="deux"><section class="cad"><h2>Coller un tableau</h2><form data-f="coller">' + F.ch('m-tx', 'Tableau copié', F.zone('m-tx', '', 8, 'required aria-describedby="m-tx-a"'), 'Dans Pronote, École Directe ou un tableur : sélectionnez la liste avec ses titres de colonnes, copiez, puis collez ici.') + '<button class="b plein">Lire le tableau</button></form></section>' +
-      '<section class="cad"><h2>Choisir un fichier</h2>' + F.ch('m-fi', 'Fichier CSV, TXT ou Excel (.xlsx)', '<input type="file" id="m-fi" accept=".csv,.txt,.tsv,.xlsx">') + '<p class="note">Le fichier est lu sur cet appareil. Les dates de naissance, adresses, responsables et autres colonnes ne sont jamais reprises.</p></section></div><p class="err" id="err" role="alert"></p>';
-  const el = NT.listes.eleves(m.corps, m.col, m.format), g = {}; el.forEach(x => { const c = x.classe || ''; (g[c] = g[c] || []).push(x); });
-  const op = [['', 'Aucune']].concat(m.titres.map((t, i) => [String(i), t])), s = (k, l) => F.ch('m-' + k, l, F.sel('m-' + k, op, m.col[k] === undefined ? '' : String(m.col[k]), 'data-m="' + k + '"'));
-  const pris = Object.keys(m.col).map(k => m.col[k]).filter(x => x !== undefined && x !== ''), ign = m.titres.filter((t, i) => pris.indexOf(i) < 0), sans = !!g[''];
-  return F.titre('Vérifier la liste', F.btn('imAnnuler', 'Recommencer')) + '<div class="g2">' + s('np', 'Nom et prénom (une colonne)') + s('nom', 'Nom') + s('prenom', 'Prénom') + s('classe', 'Classe') + '</div>' + (ign.length ? '<p class="note">Colonnes ignorées : ' + e(ign.join(', ')) + '</p>' : '') +
-    '<fieldset><legend>Affichage des élèves</legend><div class="seg lar">' + [['court', 'Prénom et initiale'], ['complet', 'Prénom et nom']].map(x => F.btn('imFormat', x[1], '', x[0], 'id="mf-' + x[0] + '" aria-pressed="' + (m.format === x[0]) + '"')).join('') + '</div></fieldset>' +
-    '<section><h2>' + el.length + (el.length > 1 ? ' élèves reconnus' : ' élève reconnu') + '</h2>' + (el.length ? Object.keys(g).map(k => '<p><b>' + e(k || 'Sans classe indiquée') + ' (' + g[k].length + ')</b> ' + g[k].map(x => e(x.nom)).join(', ') + '</p>').join('') : '<p class="att">Aucun élève trouvé. Vérifiez la colonne qui contient les noms.</p>') + '</section>' +
-    (el.length ? '<form class="cad" data-f="importer">' + (sans ? F.ch('m-no', 'Classe pour les élèves sans classe indiquée', F.inp('m-no', m.cible, 'required maxlength="40" list="m-cl"') + '<datalist id="m-cl">' + NT.d.classes.map(c => '<option value="' + e(c.nom) + '">').join('') + '</datalist>') : '') +
-      '<p class="note">Une classe du même nom est complétée, sans doublon.' + (NT.d.demo ? ' Les classes d’exemple seront retirées.' : '') + '</p>' + (NT.cle ? '' : '<p class="att">Sans <a href="#reglages">code</a>, la liste disparaît à la fermeture.</p>') + '<button class="b plein">Importer ' + el.length + ' élève' + (el.length > 1 ? 's' : '') + '</button></form>' : ''); };
-
 V.eleve = id => { let c, x; NT.d.classes.forEach(k => k.eleves.forEach(y => { if (y.id === id) { c = k; x = y; } })); if (!x) return V.perdu();
   const a = Object.keys(c.appels).filter(j => c.appels[j][id]), n = k => a.filter(j => c.appels[j][id] === k).length, ev = NT.d.evals.filter(v => v.classe === c.id);
-  return '<a class="ret" href="#classe-' + c.id + '">' + e(c.nom) + '</a>' + F.titre(e(NT.nomE(x)), F.suppr('supEleve', id, 'Supprimer l’élève')) + '<form class="lg" data-f="eleve" data-v="' + id + '">' + F.ch('v-no', 'Nom affiché', F.inp('v-no', x.nom, 'maxlength="60" placeholder="' + e(x.code) + '"')) + '<button class="b">Enregistrer</button></form>' +
+  return '<a class="ret" href="#classe-' + c.id + '">' + e(c.nom) + '</a>' + F.titre(e(NT.nomE(x)), F.suppr('supEleve', id, 'Supprimer l’élève')) + V.ficheE(x) +
     V.blocA(x) + '<section><h2>Présences</h2><p>' + (a.length ? n('p') + ' présent, ' + n('a') + ' absent, ' + n('r') + ' en retard, sur ' + a.length + ' appel' + (a.length > 1 ? 's' : '') : 'Aucun appel enregistré.') + '</p></section><section><h2>Acquis</h2>' +
     (ev.length ? '<ul class="lig">' + ev.map(v => { const k = v.notes[id] === undefined ? 4 : v.notes[id]; return '<li><a href="#eval-' + v.id + '"><b>' + e(v.critere) + '</b><span class="deg"><i class="d' + k + '"></i>' + NT.DEGRES[k] + '</span></a></li>'; }).join('') + '</ul>' : '<p>Aucune évaluation pour cette classe.</p>') +
     '</section><section><h2>Demande de la famille</h2><p>Le document contient uniquement les données de cet élève. Faites-le relire par l’établissement avant de le remettre.</p>' + F.btn('dossier', 'Extraire ses données', '', id) + '</section>'; };

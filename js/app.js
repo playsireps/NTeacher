@@ -1,7 +1,7 @@
 /* Démarrage, navigation, actions, verrouillage. */
 {
 const $ = i => document.getElementById(i), V = NT.V, doc = document.documentElement;
-NT.ui = { conf: '', sem: 0, q: '', code: '', quoi: '', sauv: '', vers: 'd', filtre: '', hors: '', src: 'mot', typA: '' };
+NT.ui = { conf: '', sem: 0, q: '', code: '', quoi: '', sauv: '', vers: 'd', filtre: '', hors: '', src: 'mot', typA: '', filE: '', infoO: false, eq: false, srcL: 'auto' };
 NT.imp = null; NT.neuf = false; NT.poser = null;
 NT.r = (() => { try { return NT.validerReglages(JSON.parse(NT.stock.lire(NT.K_REG))); } catch (x) { return NT.validerReglages(null); } })();
 NT.d = null; NT.cle = null;
@@ -43,7 +43,7 @@ const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance',
 const aller = () => {
   const m = /^#([a-z]+)(?:-([a-z0-9-]+))?$/i.exec(location.hash) || [];
   page = PAGES.indexOf(m[1]) >= 0 ? m[1] : 'accueil'; arg = m[2] || '';
-  NT.ui.conf = ''; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
+  NT.ui.conf = ''; NT.ui.filE = ''; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
   rendre(); window.scrollTo(0, 0);
   const h = $('vue').querySelector('h1'); document.title = (page === 'accueil' || ferme ? '' : h.textContent + ' – ') + 'N’Teacher';
   if (aller.fait) { $('vue').focus(); window.scrollTo(0, 0); } aller.fait = 1;
@@ -90,7 +90,7 @@ const A = {
   supEval: id => { oter('evals', id); maj('Évaluation supprimée'); va('#evaluer'); }, supFiche: id => { oter('fiches', id); maj('Fiche supprimée'); va('#ressources'); },
   toutEffacer: () => { NT.cle = null; NT.imp = null; NT.change = false; file = file.then(() => { NT.stock.effacer(NT.K_COFFRE); NT.stock.effacer(NT.K_REG); NT.r = NT.validerReglages(null); NT.d = NT.validerEtat(null); NT.neuf = true; ferme = false; NT.ui.conf = ''; habiller(); dire('Données et réglages effacés'); va('#accueil'); }); },
   pointer: v => { const [c, d, x, p] = v.split('|'), a = par(NT.d.classes, c).appels, j = a[d] || (a[d] = {}); if (j[x] === p) delete j[x]; else j[x] = p; maj(); rendre(1); },
-  tousP: v => { const [c, d] = v.split('|'), k = par(NT.d.classes, c); k.appels[d] = {}; k.eleves.forEach(x => { k.appels[d][x.id] = 'p'; }); maj(); rendre(1); },
+  tousP: v => { const [c, d] = v.split('|'), k = par(NT.d.classes, c); k.appels[d] = k.appels[d] || {}; NT.vus(k).forEach(x => { k.appels[d][x.id] = 'p'; }); maj(); rendre(1); },
   noter: v => { const [id, x, n] = v.split('|'), ev = par(NT.d.evals, id); if (ev.notes[x] === +n) delete ev.notes[x]; else ev.notes[x] = +n; maj(); rendre(1); },
   sem: v => { NT.ui.sem = +v ? NT.ui.sem + +v : 0; rendre(1); },
   nouvLecon: () => { const l = NT.validerLecon({ id: NT.id(), titre: 'Nouvelle leçon' }); NT.d.lecons.push(l); maj(); va('#lecon-' + l.id); },
@@ -117,10 +117,14 @@ const A = {
   installer: () => { const p = NT.poser; if (!p) return; NT.poser = null; p.prompt(); p.userChoice.then(() => rendre(1)); },
   viderDemo: () => { sansDemo(); maj('Classes d’exemple retirées'); rendre(); },
   retirerAccord: () => { NT.d.accord = null; noterJ('Accord retiré'); maj('Accord retiré'); va('#accord'); },
-  imAnnuler: () => { NT.imp = null; rendre(); }, imFormat: v => { NT.imp.format = v; rendre(1); },
+  imAnnuler: () => { NT.imp = null; rendre(); }, imSource: v => { NT.ui.srcL = v; const x = val('m-tx'); rendre(1); $('m-tx').value = x; },
+  imRetour: () => { if (NT.imp.etape === 3) NT.imp.etape = 2; else NT.imp = null; rendre(); window.scrollTo(0, 0); }, imVerifier: () => { NT.imp.etape = 3; rendre(); window.scrollTo(0, 0); },
+  imTout: () => { const m = NT.imp; m.map = m.map.map((k, j) => (k || NT.listes.interdite(m.titres[j]) ? k : 'inf')); rendre(1); },
+  voirE: k => { NT.d.vue[k] = !NT.d.vue[k]; NT.ui.infoO = true; maj(); rendre(1); },
+  grListe: id => { const c = par(NT.d.classes, id), g = {}; c.eleves.forEach(x => { if (x.gr) (g[x.gr] = g[x.gr] || []).push(x.id); }); c.groupes = Object.keys(g).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).slice(0, 20).map(k => g[k]); maj('Groupes repris de la liste'); rendre(1); },
   supEleve: id => { let c; NT.d.classes.forEach(k => { if (par(k.eleves, id)) c = k; }); c.eleves = c.eleves.filter(x => x.id !== id); c.groupes = c.groupes.map(g => g.filter(x => x !== id)); Object.keys(c.appels).forEach(j => delete c.appels[j][id]); NT.d.evals.forEach(v => delete v.notes[id]); noterJ('Données d’un élève supprimées'); maj('Élève supprimé, avec ses présences et ses évaluations'); va('#classe-' + c.id); },
   dossier: id => NT.d.classes.forEach(c => { const x = par(c.eleves, id); if (x) fichier('Donnees-' + nomF(NT.nomE(x)) + '.txt', NT.dossier(NT.d, c, x), 'Données d’un élève extraites'); }),
-  csvClasse: id => { const c = par(NT.d.classes, id), j = Object.keys(c.appels).sort(); fichier(nomF(c.nom) + '-appels.csv', NT.csv([['Élève', 'Groupe'].concat(j)].concat(c.eleves.map(x => [NT.nomE(x), c.groupes.map((g, i) => (g.indexOf(x.id) >= 0 ? i + 1 : 0)).filter(Boolean)[0] || ''].concat(j.map(d => ({ p: 'Présent', a: 'Absent', r: 'Retard' }[c.appels[d][x.id]] || '')))))), 'Export des appels d’une classe'); },
+  csvClasse: id => { const c = par(NT.d.classes, id), j = Object.keys(c.appels).sort(), inf = c.eleves.some(x => NT.texteE(x).length); fichier(nomF(c.nom) + '-appels.csv', NT.csv([['Élève', 'Groupe'].concat(inf ? ['Informations affichées'] : [], j)].concat(c.eleves.map(x => [NT.nomE(x), c.groupes.map((g, i) => (g.indexOf(x.id) >= 0 ? i + 1 : 0)).filter(Boolean)[0] || ''].concat(inf ? [NT.texteE(x).join(' · ')] : [], j.map(d => ({ p: 'Présent', a: 'Absent', r: 'Retard' }[c.appels[d][x.id]] || '')))))), 'Export des appels d’une classe'); },
   csvEval: id => { const v = par(NT.d.evals, id), c = par(NT.d.classes, v.classe); fichier(nomF(c.nom + ' ' + v.critere) + '.csv', NT.csv([['Élève', v.critere]].concat(c.eleves.map(x => [NT.nomE(x), NT.DEGRES[v.notes[x.id] === undefined ? 4 : v.notes[x.id]]]))), 'Export d’une évaluation'); },
   docFichier: k => fichier('NTeacher-' + k + '.txt', $('doc').value), demFaite: id => { par(NT.d.demandes, id).faite = NT.iso(new Date()); maj('Demande traitée'); rendre(1); }, supDem: id => { oter('demandes', id); maj('Demande supprimée'); rendre(1); },
   vers: v => { NT.ui.vers = v; rendre(1); }, filtrer: v => { NT.ui.filtre = v; rendre(1); }, verrouiller: verrouiller
@@ -128,14 +132,18 @@ const A = {
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v); });
 $('saut').addEventListener('click', ev => { ev.preventDefault(); $('vue').focus(); });
 document.addEventListener('keydown', ev => { if (projette && ev.key === 'Escape') projection(false); });
-const lireListe = p => p.then(l => { if (!l.length) throw new Error('Ce tableau est vide.'); const x = NT.listes.reconnaitre(l); NT.imp = { titres: x.titres, corps: x.corps, col: x.col, format: 'court', cible: '' }; rendre(); window.scrollTo(0, 0); }).catch(x => { if ($('err')) $('err').textContent = x.message; });
+const lireListe = p => p.then(l => { if (!l.length) throw new Error('Ce tableau est vide.'); NT.imp = NT.listes.analyser(l, NT.ui.srcL); rendre(); window.scrollTo(0, 0); }).catch(x => { if ($('err')) $('err').textContent = x.message; });
 document.addEventListener('change', ev => { const c = ev.target, f = c.files && c.files[0];
-  if (c.id === 'm-fi' && f) { if (f.size > 5e6) return erreur('err', 'Ce fichier dépasse 5 Mo.'); if (/\.xls$|\.ods$/i.test(f.name)) return erreur('err', 'Ce format n’est pas lu. Enregistrez le tableau en CSV ou en .xlsx, ou copiez-collez-le.');
-    const x = new FileReader(); x.onload = () => lireListe(Promise.resolve().then(() => (/\.xlsx$/i.test(f.name) ? NT.listes.xlsx(x.result) : NT.listes.tableau(NT.listes.decoder(x.result))))); x.onerror = () => erreur('err', 'Ce fichier n’a pas pu être lu.'); x.readAsArrayBuffer(f); }
+  if (c.id === 'm-fi' && f) { if (f.size > 5e6) return erreur('err', 'Ce fichier dépasse 5 Mo.'); 
+    const x = new FileReader(); x.onload = () => lireListe(Promise.resolve().then(() => (/\.(xlsx|ods)$/i.test(f.name) ? NT.listes.classeur(x.result) : /\.xls$/i.test(f.name) ? NT.listes.xls(x.result) : NT.listes.tableau(NT.listes.decoder(x.result))))); x.onerror = () => erreur('err', 'Ce fichier n’a pas pu être lu.'); x.readAsArrayBuffer(f); }
   if (c.id === 'w-f' && f) { const x = new FileReader(); x.onload = () => { $('w-c').value = x.result; }; x.readAsText(f); }
-  if (c.dataset.m) { const k = c.dataset.m; NT.imp.col[k] = c.value === '' ? undefined : +c.value; if (k === 'np' && c.value !== '') { NT.imp.col.nom = NT.imp.col.prenom = undefined; } if ((k === 'nom' || k === 'prenom') && c.value !== '') NT.imp.col.np = undefined; rendre(1); } });
+  const m = NT.imp, D = c.dataset;
+  if (c.id === 'fil') { NT.ui.filE = c.value; rendre(1); } if (c.id === 'g-eq') NT.ui.eq = c.checked;
+  if (m && D.im === 'tete') { m.tete = +c.value; NT.listes.titrer(m); rendre(1); } else if (m && D.im) { m[D.im] = c.value; m.noms = {}; m.offC = {}; rendre(1); }
+  if (m && D.mc !== undefined) { const k = c.value, seul = { np: ['np', 'nom', 'prenom'], nom: ['nom', 'np'], prenom: ['prenom', 'np'], ne: ['ne', 'an'], an: ['ne', 'an'] }[k] || (NT.listes.MULTI.indexOf(k) < 0 ? [k] : []); m.map = m.map.map((x, j) => (j === +D.mc ? k : seul.indexOf(x) >= 0 ? '' : x)); rendre(1); }
+  if (m && D.mk !== undefined) { m.offC[D.mk] = !c.checked; rendre(1); } if (m && D.ml !== undefined) { m.off[D.ml] = !c.checked; rendre(1); } if (m && D.mn !== undefined) { m.noms[D.mn] = c.value; } });
 window.addEventListener('beforeunload', ev => { if (NT.change && !NT.cle && NT.d && !NT.d.demo) { ev.preventDefault(); ev.returnValue = ''; } });
-document.addEventListener('input', ev => { if (ev.target.form) ev.target.form.setAttribute('data-sale', ''); if (ev.target.id === 'm-no') NT.imp.cible = ev.target.value; if (ev.target.id === 'q') { NT.ui.q = ev.target.value; const q = NT.ui.q.toLowerCase(); $('res').innerHTML = V.fiches(NT.d.fiches.filter(f => (f.titre + ' ' + f.theme + ' ' + f.texte).toLowerCase().indexOf(q) >= 0)); } });
+document.addEventListener('input', ev => { if (ev.target.form) ev.target.form.setAttribute('data-sale', ''); if (ev.target.id === 'q') { NT.ui.q = ev.target.value; const q = NT.ui.q.toLowerCase(); $('res').innerHTML = V.fiches(NT.d.fiches.filter(f => (f.titre + ' ' + f.theme + ' ' + f.texte).toLowerCase().indexOf(q) >= 0)); } });
 
 const val = i => $(i).value, erreur = (i, t) => { $(i).textContent = t; };
 const attendre = (b, t) => { if (b) { b.disabled = true; b.textContent = t; } };
@@ -147,21 +155,23 @@ const F = {
   ajoutA: v => { const s = NT.ui.src, du = val('ad-du'), au = s === 'mot' ? du : val('ad-au'), auj = NT.iso(new Date()); if (au < du) return erreur('err', 'La date de fin est avant la date de début.'); if (au < auj) return erreur('err', 'Cette période est déjà terminée.');
     NT.d.classes.forEach(c => { const x = par(c.eleves, v); if (x && x.ad.length < 10) x.ad.push({ id: NT.id(), t: val('ad-t'), src: s, du: du, au: au }); }); maj('Adaptation ajoutée'); rendre(1); },
   coller: () => { const v = val('m-tx'); lireListe(Promise.resolve().then(() => NT.listes.tableau(v))); },
-  importer: () => { const m = NT.imp, nomC = $('m-no') ? NT.texte(val('m-no'), 40) : ''; let aj = 0, der = '';
+  importer: () => { const m = NT.imp, g = NT.groupesI(NT.listes.eleves(m)); let aj = 0, mj = 0, trop = 0, der = '', nc = 0;
     if (NT.d.demo) sansDemo();
-    NT.listes.eleves(m.corps, m.col, m.format).forEach(x => { const n = x.classe || nomC || 'Classe'; let c = NT.d.classes.filter(k => k.nom.toLowerCase() === n.toLowerCase())[0];
-      if (!c) { c = { id: NT.id(), nom: n, eleves: [], groupes: [], appels: {} }; NT.d.classes.push(c); } der = der || c.id;
-      if (c.eleves.length < 60 && !c.eleves.some(y => y.nom === x.nom)) { const y = NT.eleves(1, NT.eleveSuivant(c))[0]; y.nom = x.nom; c.eleves.push(y); aj++; } });
-    NT.imp = null; noterJ('Import de ' + aj + ' élèves'); maj(aj + ' élève' + (aj > 1 ? 's importés' : ' importé')); va('#classe-' + der); },
+    Object.keys(g).filter(k => !m.offC[k]).forEach(k => { const l = g[k].filter(x => !m.off[x.n]); if (!l.length) return; const n = NT.texte(m.noms[k] === undefined ? k : m.noms[k], 40) || 'Classe'; let c = NT.classeN(n);
+      if (!c) { c = { id: NT.id(), nom: n, eleves: [], groupes: [], appels: {}, demo: false }; NT.d.classes.push(c); } nc++; der = der || c.id;
+      const dispo = c.eleves.slice(); // un élève déjà présent n'est rapproché qu'une fois
+      l.forEach(x => { let y = dispo.filter(z => z.nom === x.aff)[0]; if (y) { dispo.splice(dispo.indexOf(y), 1); mj++; } else { if (c.eleves.length >= 60) { trop++; return; } y = NT.eleves(1, NT.eleveSuivant(c))[0]; y.nom = x.aff; c.eleves.push(y); aj++; }
+        ['sexe', 'ne', 'cl', 'gr'].forEach(q => { if (x[q]) y[q] = x[q]; }); if (x.opt.length) y.opt = x.opt; if (x.inf.length) y.inf = x.inf; }); });
+    NT.imp = null; noterJ('Import : ' + aj + ' ajoutés, ' + mj + ' mis à jour'); maj(aj + (aj > 1 ? ' élèves importés' : ' élève importé') + (mj ? ', ' + mj + ' mis à jour' : '') + (trop ? '. Limite de 60 par classe : ' + trop + ' non importés' : '')); va(nc > 1 ? '#classes' : '#classe-' + der); },
   accord: () => { NT.d.accord = { resp: NT.texte(val('a-re'), 120), dpo: NT.texte(val('a-dp'), 160), base: NT.texte(val('a-ba'), 200), le: val('a-le') }; noterJ('Accord de l’établissement déclaré'); maj('Accord enregistré'); va('#conformite'); },
-  eleve: v => { NT.d.classes.forEach(c => { const x = par(c.eleves, v); if (x) x.nom = NT.texte(val('v-no'), 60); }); maj('Nom enregistré'); rendre(1); },
+  eleve: v => { let t = ''; NT.d.classes.forEach(c => { const x = par(c.eleves, v); if (x) t = NT.enrE(x, val); }); if (t) return erreur('errE', t); maj('Informations enregistrées'); rendre(1); },
   ajoutEleve: v => { const c = par(NT.d.classes, v); if (c.eleves.length >= 60) return dire('Une classe contient au plus 60 élèves.'); const x = NT.eleves(1, NT.eleveSuivant(c))[0]; x.nom = NT.texte(val('c-el'), 60); c.eleves.push(x); maj('Élève ajouté'); rendre(1); },
   renommer: v => { par(NT.d.classes, v).nom = NT.texte(val('c-re'), 40) || 'Classe'; maj('Classe renommée'); rendre(1); },
   modSeance: v => { const s = par(NT.d.seances, v); s.lecon = val('t-le'); s.date = val('t-da'); s.h = val('t-he'); s.duree = NT.entier(val('t-du'), 15, 240, 55); maj('Séance modifiée'); rendre(1); },
   fin: () => { NT.d.fin = val('n-fi'); maj('Date d’effacement enregistrée'); rendre(1); },
   demande: () => { NT.d.demandes.push({ id: NT.id(), type: val('q-ty'), recue: val('q-da'), faite: '' }); maj('Demande notée'); rendre(1); },
   classe: () => { const c = NT.validerEtat({ classes: [{ id: NT.id(), nom: val('c-nom'), eleves: NT.eleves(NT.entier(val('c-nb'), 1, 60, 24)) }] }).classes[0]; NT.d.classes.push(c); maj('Classe créée'); va('#classe-' + c.id); },
-  groupes: v => { const c = par(NT.d.classes, v); c.groupes = NT.repartir(c.eleves.map(x => x.id), NT.entier(val('g-nb'), 2, 12, 4)); maj(); rendre(1); },
+  groupes: v => { const c = par(NT.d.classes, v); const eq = $('g-eq') && $('g-eq').checked; c.groupes = NT.repartir(c.eleves.map(x => x.id), NT.entier(val('g-nb'), 2, 12, 4), null, eq ? i => par(c.eleves, i).sexe : null); maj(); rendre(1); },
   seance: () => { const pas = +val('s-re'), fin = val('s-ju'); let j = val('s-da'), n = 0;
     do { NT.d.seances.push({ id: NT.id(), date: j, h: val('s-he'), duree: NT.entier(val('s-du'), 15, 240, 55), classe: val('s-cl'), lecon: val('s-le') }); n++; j = NT.iso(NT.plus(NT.jour(j), pas)); } while (pas && fin && j <= fin && n < 60);
     NT.ui.sem = Math.round((NT.lundi(NT.jour(val('s-da'))) - NT.lundi(new Date())) / 6048e5); maj(n > 1 ? n + ' séances ajoutées' : 'Séance ajoutée'); rendre(); },

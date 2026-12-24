@@ -1,6 +1,7 @@
 /* Exemples entièrement fictifs et dossier de conformité (source unique, exportée dans docs/AUDIT.md). */
 NT.exemples = () => {
   const cl = [['6e Azur', 24], ['5e Corail', 26], ['4e Indigo', 22]].map(c => ({ id: NT.id(), nom: c[0], eleves: NT.eleves(c[1]), groupes: [], appels: {}, demo: true }));
+  cl.forEach(c => c.eleves.forEach((x, i) => { x.sexe = 'FMMFFMF'[i % 7]; x.gr = 'Groupe ' + (i % 2 + 1); x.opt = i % 6 === 2 ? ['Latin'] : i % 9 === 4 ? ['Section sportive'] : []; }));
   const le = [
     { titre: 'Une allure régulière', apsa: 'Course en durée', je: 'Je cours 3 fois 6 minutes à l’allure que j’ai choisie', pour: 'apprendre à régler ma vitesse', sens: 'Savoir durer sans m’épuiser, seul ou avec d’autres.', materiel: '12 plots tous les 25 mètres\nUn sifflet\nUne fiche d’allure par binôme', temps: [['Échauffement', 10], ['Trois courses de 6 min et relais', 26], ['Échange en binôme', 6], ['Retour au calme', 5]] },
     { titre: 'Conserver la balle à trois', apsa: 'Handball', je: 'Je me démarque dès que j’ai passé la balle', pour: 'offrir une solution au porteur', sens: 'Comprendre que l’on aide son équipe surtout sans ballon.', materiel: '8 ballons\nChasubles de deux couleurs', temps: [['Échauffement avec ballon', 12], ['Passe à dix', 15], ['Matchs à thème', 20], ['Bilan', 5]] },
@@ -10,7 +11,7 @@ NT.exemples = () => {
   [[0, '08:30', 0, 0], [0, '10:30', 1, 1], [1, '13:30', 2, 2], [3, '09:30', 1, 1], [3, '14:00', 0, 0], [4, '10:30', 2, 2]].forEach(x => [0, 7, 14].forEach(sem =>
     s.push({ id: NT.id(), date: NT.iso(NT.plus(l0, x[0] + sem)), h: x[1], duree: 55, classe: cl[x[2]].id, lecon: le[x[3]].id })));
   const notes = {}; cl[1].eleves.forEach((e, i) => { const n = [2, 1, 3, 2, 2, 0, 1, 2, 3, 2, 1, 2, null][i % 13]; if (n !== null) notes[e.id] = n; });
-  return { v: 2, demo: true, accord: null, adapt: { on: false, types: [] }, rappel: false, fin: '', sauve: '', demandes: [], journal: [], classes: cl, lecons: le, seances: s,
+  return { v: 2, demo: true, accord: null, vue: { sexe: true, ne: true, cl: true, gr: true, opt: true, inf: true }, adapt: { on: false, types: [] }, rappel: false, fin: '', sauve: '', demandes: [], journal: [], classes: cl, lecons: le, seances: s,
     evals: [{ id: NT.id(), classe: cl[1].id, critere: 'Se démarquer après la passe', apsa: 'Handball', date: NT.iso(new Date()), notes: notes }],
     fiches: [
       { id: NT.id(), titre: 'Échauffement en 8 minutes', theme: 'Terrain', texte: '1. Trottiner deux tours en parlant.\n2. Mobiliser chevilles, genoux, hanches et épaules.\n3. Montées de genoux et talons-fesses sur 15 mètres.\n4. Trois accélérations progressives, retour en marchant.' },
@@ -27,7 +28,7 @@ NT.infos = () => { const a = NT.d.accord, M = 'À compléter avec l’établisse
   ['Responsable du traitement', a ? NT.esc(a.resp) : M, !a], ['Délégué à la protection des données', a ? NT.esc(a.dpo) : M, !a],
   ['Finalités', 'Préparer les cours, faire l’appel, former des groupes et suivre les acquis en EPS.'],
   ['Base légale', a ? NT.esc(a.base) : 'À fixer par le responsable du traitement. Une case à cocher ne suffit pas.', !a],
-  ['Données concernées', 'Nom affiché (par défaut prénom et initiale) ou numéro, classe, présence, groupe et degrés de maîtrise.' + (NT.d.adapt.on ? ' Adaptations du cours : type, dates et origine (mot des parents ou certificat), sans motif.' : '') + ' Aucun champ ne demande l’adresse, la date de naissance ou un motif médical.'],
+  ['Données concernées', 'Nom affiché (par défaut prénom et initiale) ou numéro, classe, présence, groupe et degrés de maîtrise.' + (NT.champsE().length ? ' Repris de vos listes : ' + NT.esc(NT.champsE().join(', ')) + '.' : '') + (NT.d.adapt.on ? ' Adaptations du cours : type, dates et origine (mot des parents ou certificat), sans motif.' : '') + ' Aucun champ ne demande l’adresse ou un motif médical.'],
   ['Destinataires', 'L’enseignant. L’application n’envoie rien. Les fichiers exportés sont sous sa responsabilité.'],
   ['Prestataires', 'Aucun pour les données d’élèves. Si l’application est consultée en ligne, l’hébergeur de la page peut traiter des données de connexion, comme l’adresse IP.'],
   ['Conservation', NT.cle ? 'Effacement prévu ' + (f ? 'le ' + NT.dateLongue(f) + ' ' + f.slice(0, 4) : 'à une date à fixer') + ', ou après ' + NT.r.purge + ' jours sans ouverture. L’effacement a lieu à l’ouverture suivante.' : 'Aucune : tout disparaît à la fermeture tant qu’aucun code n’est choisi.'],
@@ -36,7 +37,7 @@ NT.infos = () => { const a = NT.d.accord, M = 'À compléter avec l’établisse
   ['Intelligence artificielle', 'Aucune.'], ['Réclamation', 'Auprès de la CNIL, sur www.cnil.fr.']]; };
 NT.SIMPLE = [
   ['Mon nom est-il dans l’application ?', 'Ton professeur peut utiliser un numéro ou, avec l’accord de l’établissement, ton prénom et l’initiale de ton nom.'],
-  ['Qu’est-ce qui peut être noté ?', 'Ta présence, ton groupe et ce que tu sais faire en EPS. Si l’établissement l’a permis, aussi une adaptation du cours et ses dates, sans la raison.'],
+  ['Qu’est-ce qui peut être noté ?', 'Ta présence, ton groupe et ce que tu sais faire en EPS. Ton professeur peut aussi reprendre de la liste de classe ta date de naissance, ton sexe et tes options. Si l’établissement l’a permis, aussi une adaptation du cours et ses dates, sans la raison.'],
   ['Est-ce que je suis filmé, suivi ou classé ?', 'Non. Pas de photo, pas de position, pas de publicité, pas de classement.'],
   ['Une machine décide-t-elle à la place du professeur ?', 'Non. Il n’y a pas d’intelligence artificielle.'],
   ['Puis-je voir ou faire corriger ce qui me concerne ?', 'Oui. Demande à ton professeur ou à un adulte de l’établissement. Tes parents peuvent aussi le demander.']
@@ -46,7 +47,7 @@ NT.ETATS = { ok: 'Vérifié par un test', non: 'Non vérifié', na: 'Sans objet'
 NT.AUDIT = [
   ['Accord avant les vrais élèves', 'RGPD, art. 5.2, 6 et 24', 'ext', 'L’application rappelle de demander l’accord, sans bloquer. C’est un assouplissement voulu par rapport à la politique du projet.', 'Accueil, Documents', 'Traitement sans cadre', 'Rappel à l’accueil et message prérédigé', 'T16', 'Aucun contrôle technique de l’accord', 'Obtenir et garder la réponse écrite', 'Responsable du traitement', 1],
   ['Journal des opérations', 'RGPD, art. 5.2 et 32', 'ok', 'Imports, exports, sauvegardes et suppressions sont notés sans nom d’élève.', 'Journal', 'Export non tracé', 'Journal local de 200 lignes', 'T18', 'Journal local, donc effaçable', 'Aucune', 'Non', 0],
-  ['Minimisation des données', 'RGPD, art. 5.1.c', 'ok', 'À l’import, seuls le nom affiché et la classe sont repris. Le prénom et l’initiale sont proposés par défaut.', 'Import, Mes classes', 'Collecte excessive', 'Quatre colonnes reconnues, les autres écartées avant enregistrement', 'T16, U09, U10', 'Champs libres non contrôlables', 'Garder les rappels à l’écran', 'Justification de chaque donnée par le responsable', 0],
+  ['Minimisation des données', 'RGPD, art. 5.1.c', 'ok', 'Chaque colonne est choisie à l’import. Prénom et initiale par défaut. Date de naissance, sexe, groupe et options sont reconnus à la demande du porteur du projet : à justifier par un usage en EPS, ou à écarter.', 'Import, Mes classes', 'Collecte excessive', 'Choix colonne par colonne ; santé, INE, coordonnées, responsables, religion, nationalité et bourse jamais repris', 'T16, U09, U10', 'Date de naissance complète : écart avec la politique du projet (section 4) si elle n’est pas nécessaire', 'Préférer l’année seulement', 'Justification de chaque donnée par le responsable', 0],
   ['Protection par défaut', 'RGPD, art. 25', 'ok', 'Sans code choisi par l’enseignant, seuls les réglages d’affichage sont écrits sur l’appareil.', 'Stockage', 'Données laissées sur un appareil partagé', 'Session en mémoire par défaut', 'T04', 'Aucune constatée', 'Rejouer à chaque version', 'Non', 0],
   ['Chiffrement local', 'RGPD, art. 32', 'ok', 'Avec un code, les données enregistrées sont chiffrées (AES-GCM 256, clé PBKDF2). Le test prouve le fonctionnement, pas la résistance à une attaque.', 'Code et sauvegarde', 'Lecture par un tiers', 'Clé jamais enregistrée, verrouillage après inactivité', 'T05, T06', 'Résistance non évaluée', 'Audit de sécurité indépendant', 'Expert sécurité', 0],
   ['Aucun service externe', 'RGPD, art. 5.1.f et 25', 'ok', 'Aucune requête vers un autre site pendant le parcours de test.', 'Toute l’application', 'Traçage, fuite d’adresse IP', 'Police, images et code embarqués', 'T02', 'Aucune constatée', 'Rejouer à chaque version', 'Examen de l’hébergeur', 0],
