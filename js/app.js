@@ -187,7 +187,9 @@ window.addEventListener('appinstalled', () => { NT.poser = null; dire('N’Teach
 window.addEventListener('hashchange', aller);
 /* Hors connexion : le service worker ne garde que les fichiers de l'application, jamais les données. */
 if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator && /^http/.test(location.protocol)) { NT.ui.hors = 'Préparation du mode hors connexion…';
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { NT.ui.hors = 'Prête à fonctionner hors connexion.'; if (page === 'reglages') rendre(1); }, () => { NT.ui.hors = 'Mode hors connexion indisponible dans ce navigateur.'; }); }
+  const suivi = !!navigator.serviceWorker.controller; let relu = false; // mise à jour : recharge seulement s'il n'y a rien à perdre
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (suivi && !relu && (NT.neuf || ferme)) { relu = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => { NT.ui.hors = 'Prête à fonctionner hors connexion.'; if (page === 'reglages') rendre(1); }, () => { NT.ui.hors = 'Mode hors connexion indisponible dans ce navigateur.'; }); }
 else NT.ui.hors = location.protocol === 'file:' ? 'Ouverte depuis un fichier : elle fonctionne déjà sans connexion.' : 'Cet aperçu en ligne a besoin d’une connexion.';
 
 const c0 = NT.stock.lire(NT.K_COFFRE);
