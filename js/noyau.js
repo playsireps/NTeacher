@@ -50,6 +50,8 @@ NT.coffre = {
     return NT.coffre.cle(code, sel, e.i).then(cle => crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(e.n) }, cle, deb64(e.c))
       .then(d => ({ donnees: NT.validerEtat(JSON.parse(new TextDecoder().decode(d))), cle: cle, sel: sel, iter: e.i })));
   }),
+  /* Fichiers échangés : même chiffrement, contenu contrôlé ensuite par le lecteur concerné. */
+  ouvrirBrut: (txt, code) => Promise.resolve().then(() => { const e = JSON.parse(txt); if (!(e.i >= 100000 && e.i <= 2000000)) throw new Error('format'); return NT.coffre.cle(code, deb64(e.s), e.i).then(cle => crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(e.n) }, cle, deb64(e.c))).then(d => JSON.parse(new TextDecoder().decode(d))); }),
   perime: (txt, jours, maintenant) => { try { const e = JSON.parse(txt); return maintenant - e.vu > jours * 864e5 || (JOUR.test(e.fin) && NT.iso(new Date(maintenant)) >= e.fin); } catch (e) { return false; } }
 };
 
@@ -63,7 +65,8 @@ NT.validerLecon = l => ({
 });
 NT.validerFiche = f => ({ id: okId(f.id), titre: T(f.titre, 80) || 'Fiche sans titre', theme: T(f.theme, 40), texte: T(f.texte, 4000) });
 NT.validerEtat = b => {
-  const e = { v: 2, classes: [], lecons: [], seances: [], evals: [], fiches: [], demandes: [], journal: [], accord: null, vue: { sexe: true, ne: true, cl: true, gr: true, opt: true, inf: true }, adapt: { on: false, types: [] }, rappel: false, demo: false, fin: '', sauve: '' };
+  const e = { v: 3, classes: [], lecons: [], seances: [], evals: [], fiches: [], demandes: [], journal: [], accord: null, vue: { sexe: true, ne: true, cl: true, gr: true, opt: true, inf: true }, adapt: { on: false, types: [] }, rappel: false, demo: false, fin: '', sauve: '' };
+  if (NT.C) { NT.C.valider(e, {}); NT.X.valider(e, {}); }
   if (!b || typeof b !== 'object') return e;
   if (b.adapt && b.adapt.on === true) e.adapt = { on: true, types: liste(b.adapt.types, 20).map(t => ({ id: okId(t.id), nom: T(t.nom, 40) || 'Adaptation', ico: /^(reglage|sansimpact|jauge|oeil|sifflet|pause|marche|duo)$/.test(t.ico) ? t.ico : 'reglage' })) };
   Object.keys(e.vue).forEach(k => { if (b.vue && b.vue[k] === false) e.vue[k] = false; });
@@ -72,7 +75,7 @@ NT.validerEtat = b => {
   e.demandes = liste(b.demandes, 200).filter(x => JOUR.test(x.recue)).map(x => ({ id: okId(x.id), type: T(x.type, 40), recue: x.recue, faite: JOUR.test(x.faite) ? x.faite : '' }));
   e.journal = liste(b.journal, 200).map(x => ({ le: T(x.le, 20), quoi: T(x.quoi, 120) }));
   e.classes = liste(b.classes, 40).map(c => ({
-    id: okId(c.id), nom: T(c.nom, 40) || 'Classe', demo: c.demo === true, groupes: liste(c.groupes, 20).map(g => liste(g, 60).map(okId)),
+    id: okId(c.id), nom: T(c.nom, 40) || 'Classe', demo: c.demo === true, ong: T(c.ong, 32), groupes: liste(c.groupes, 20).map(g => liste(g, 60).map(okId)),
     eleves: liste(c.eleves, 60).map(x => ({ id: okId(x.id), code: T(x.code, 12), nom: T(x.nom, 60),
       sexe: x.sexe === 'F' || x.sexe === 'M' ? x.sexe : '', ne: /^\d{4}(-\d\d-\d\d)?$/.test(x.ne) ? x.ne : '', cl: T(x.cl, 40), gr: T(x.gr, 40),
       opt: liste(x.opt, 12).map(o => T(o, 40)).filter(Boolean), inf: liste(x.inf, 12).map(o => ({ k: T(o && o.k, 40), v: T(o && o.v, 80) })).filter(o => o.k && o.v),
@@ -83,9 +86,10 @@ NT.validerEtat = b => {
   e.lecons = liste(b.lecons, 300).map(NT.validerLecon);
   e.fiches = liste(b.fiches, 300).map(NT.validerFiche);
   e.seances = liste(b.seances, 2000).filter(s => /^\d{4}-\d\d-\d\d$/.test(s.date) && /^\d\d:\d\d$/.test(s.h))
-    .map(s => ({ id: okId(s.id), date: s.date, h: s.h, duree: N(s.duree, 15, 240, 55), classe: okId(s.classe), lecon: s.lecon ? okId(s.lecon) : '' }));
+    .map(s => ({ id: okId(s.id), date: s.date, h: s.h, duree: N(s.duree, 15, 240, 55), classe: okId(s.classe), lecon: s.lecon ? okId(s.lecon) : '', cycle: s.cycle ? okId(s.cycle) : '' }));
   e.evals = liste(b.evals, 500).map(v => { const n = {}; Object.keys(v.notes || {}).forEach(k => { if ([0, 1, 2, 3].indexOf(v.notes[k]) >= 0) n[okId(k)] = v.notes[k]; });
-    return { id: okId(v.id), classe: okId(v.classe), critere: T(v.critere, 100), apsa: T(v.apsa, 60), date: /^\d{4}-\d\d-\d\d$/.test(v.date) ? v.date : NT.iso(new Date()), notes: n }; });
+    return { id: okId(v.id), classe: okId(v.classe), critere: T(v.critere, 100), apsa: T(v.apsa, 60), cycle: v.cycle ? okId(v.cycle) : '', date: /^\d{4}-\d\d-\d\d$/.test(v.date) ? v.date : NT.iso(new Date()), notes: n }; });
+  if (NT.C) { NT.C.valider(e, b); NT.X.valider(e, b); }
   return e;
 };
 
@@ -94,10 +98,11 @@ NT.eleves = (n, deb) => Array.from({ length: n }, (_, i) => ({ id: NT.id(), code
 NT.eleveSuivant = c => c.eleves.reduce((m, x) => Math.max(m, parseInt(x.code.replace(/\D/g, ''), 10) || 0), 0);
 /* Tout ce qui concerne un élève, sans rien révéler des autres (droit d'accès). */
 NT.dossier = (d, c, x) => { const S = { p: 'présent', a: 'absent', r: 'en retard' };
-  return ['Données enregistrées dans N’Teacher', 'Élève : ' + NT.nomE(x), 'Classe : ' + c.nom, 'Extrait du : ' + NT.iso(new Date())].concat(NT.lignesE ? NT.lignesE(x) : [], ['', 'Présences'])
+  return ['Données enregistrées dans NTeacher', 'Élève : ' + NT.nomE(x), 'Classe : ' + c.nom, 'Extrait du : ' + NT.iso(new Date())].concat(NT.lignesE ? NT.lignesE(x) : [], ['', 'Présences'])
     .concat(Object.keys(c.appels).sort().filter(j => c.appels[j][x.id]).map(j => j + ' : ' + S[c.appels[j][x.id]]), ['', 'Évaluations'],
       d.evals.filter(v => v.classe === c.id).map(v => v.date + ' : ' + (v.apsa ? v.apsa + ', ' : '') + v.critere + ' : ' + NT.DEGRES[v.notes[x.id] === undefined ? 4 : v.notes[x.id]]),
-      ['', 'Groupe : ' + (c.groupes.map((g, i) => (g.indexOf(x.id) >= 0 ? i + 1 : 0)).filter(Boolean)[0] || 'aucun')], NT.lignesA ? NT.lignesA(x) : [], ['', 'Ce document contient des données personnelles.']).join('\n'); };
+      ['', 'Carnet'], NT.C ? d.cols.filter(k => d.vals[k.id] && d.vals[k.id][x.id] !== undefined).map(k => k.nom + ' : ' + NT.C.aff(k, d.vals[k.id][x.id])) : [],
+      ['', 'Groupes'], NT.C ? d.cfgs.reduce((a, g) => a.concat(g.mem.filter(m => m.e === x.id).map(m => g.nom + ' : ' + ((g.groupes.filter(y => y.id === m.g)[0] || {}).nom || 'groupe supprimé') + ', depuis le ' + m.du + (m.au ? ' jusqu’au ' + m.au : ''))), []) : [], NT.lignesA ? NT.lignesA(x) : [], ['', 'Ce document contient des données personnelles.']).join('\n'); };
 /* CSV pour tableur : point-virgule, et formules neutralisées. */
 NT.csv = l => '\ufeff' + l.map(r => r.map(c => { c = String(c == null ? '' : c); if (/^[=+\-@\t]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }).join(';')).join('\r\n');
 NT.unMois = s => { const d = NT.jour(s), n = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate(); return NT.iso(new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), n))); };
