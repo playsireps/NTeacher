@@ -40,12 +40,12 @@ const fichier = (nom, txt, quoi) => { const fait = () => { if (quoi) { noterJ(qu
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); fait(); };
 const nomF = s => NT.texte(s, 60).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'export';
 NT.installee = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance', 'lecon', 'eval', 'fiche', 'reglages', 'confidentialite', 'conformite', 'adaptations', 'accord', 'importer', 'eleve', 'documents', 'droits', 'journal', 'carnet', 'onglet', 'nouvonglet', 'colonne', 'nouvcolonne', 'lier', 'config', 'nouvconfig', 'nconnect', 'menuappel', 'icones', 'jeu']);
+const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance', 'lecon', 'eval', 'fiche', 'reglages', 'confidentialite', 'conformite', 'adaptations', 'accord', 'importer', 'eleve', 'documents', 'droits', 'journal', 'carnet', 'onglet', 'nouvonglet', 'colonne', 'nouvcolonne', 'lier', 'config', 'nouvconfig', 'nconnect', 'envoyer', 'menuappel', 'icones', 'jeu']);
 const aller = () => {
   const m = /^#([a-z]+)(?:-([a-z0-9_:-]+))?$/i.exec(location.hash) || [];
   page = PAGES.indexOf(m[1]) >= 0 ? m[1] : 'accueil'; arg = m[2] || '';
   NT.fermerFe(); NT.uC.rev = false; NT.uC.ed = ''; if (page !== 'carnet') NT.uC.ch = {};
-  NT.ui.conf = ''; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect') NT.uC.recu = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
+  NT.ui.conf = ''; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect' && page !== 'envoyer') NT.uC.recu = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
   rendre(); window.scrollTo(0, 0);
   const h = $('vue').querySelector('h1'); document.title = (page === 'accueil' || ferme ? '' : h.textContent + ' – ') + 'N’Teacher';
   if (aller.fait) { $('vue').focus(); window.scrollTo(0, 0); } aller.fait = 1;

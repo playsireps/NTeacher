@@ -143,3 +143,4 @@ td .palB{border-color:transparent;width:100%;padding:.1rem;min-height:2.6rem;bac
 .tys>div{margin:0 0 1rem}.tys h2{font-size:1.05rem;margin-bottom:.4rem}.tyg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(48%,10.5rem),1fr));grid-gap:.45rem}.ty{justify-content:flex-start;text-align:left;padding:.4rem .7rem;font-weight:600}.ty[aria-pressed=true]{background:var(--actif);border-color:var(--actif);color:var(--sur)}.pac{margin:0 0 1.5rem}.pac .b{font-weight:600}.ch label .jt{margin-right:.35rem}
 .ter .seg .st .ico{width:1.35rem;height:1.35rem}
 .acts>.b{max-width:calc(100% - .5rem)}.b>span{min-width:0;overflow-wrap:anywhere}.b .jt+.jt{margin-left:-.1rem}.p-icones .acts>.b{flex-wrap:wrap}
+.envL li{border-bottom:1px solid var(--trait)}.envL .note{display:block}.envL .cas{align-items:flex-start;padding:.6rem 0;margin:0}.envL .sousL{padding:0 0 .7rem 2.2rem}.envL input:disabled+span{opacity:.65}
