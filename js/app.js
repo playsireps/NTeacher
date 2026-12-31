@@ -40,13 +40,13 @@ const fichier = (nom, txt, quoi) => { const fait = () => { if (quoi) { noterJ(qu
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); fait(); };
 const nomF = s => NT.texte(s, 60).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'export';
 NT.installee = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance', 'lecon', 'eval', 'fiche', 'reglages', 'confidentialite', 'conformite', 'adaptations', 'accord', 'importer', 'eleve', 'documents', 'droits', 'journal', 'carnet', 'onglet', 'nouvonglet', 'colonne', 'nouvcolonne', 'lier', 'config', 'nouvconfig', 'nconnect', 'envoyer', 'suggestions', 'menuappel', 'icones', 'jeu']);
+const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance', 'lecon', 'eval', 'fiche', 'reglages', 'confidentialite', 'conformite', 'adaptations', 'accord', 'importer', 'eleve', 'documents', 'droits', 'journal', 'carnet', 'onglet', 'nouvonglet', 'colonne', 'nouvcolonne', 'lier', 'config', 'nouvconfig', 'nconnect', 'envoyer', 'depuisdf', 'suggestions', 'menuappel', 'icones', 'jeu']);
 const aller = () => {
   const m = /^#([a-z]+)(?:-([a-z0-9_:-]+))?$/i.exec(location.hash) || [];
   if (m[1] === 'suggestions' && page !== 'suggestions') NT.vientDe(page);
   page = PAGES.indexOf(m[1]) >= 0 ? m[1] : 'accueil'; arg = m[2] || '';
   NT.fermerFe(); NT.uC.rev = false; NT.uC.ed = ''; if (page !== 'carnet') NT.uC.ch = {};
-  NT.ui.conf = ''; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect' && page !== 'envoyer') NT.uC.recu = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
+  NT.ui.conf = ''; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect' && page !== 'envoyer') NT.uC.recu = null; if (page !== 'depuisdf') NT.uD.p = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
   rendre(); window.scrollTo(0, 0);
   const h = $('vue').querySelector('h1'); document.title = (page === 'accueil' || ferme ? '' : h.textContent + ' – ') + 'N’Teacher';
   if (aller.fait) { $('vue').focus(); window.scrollTo(0, 0); } aller.fait = 1;
@@ -203,7 +203,7 @@ if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => { NT.ui.hors = 'Prête à fonctionner hors connexion.'; if (page === 'reglages') rendre(1); }, () => { NT.ui.hors = 'Mode hors connexion indisponible dans ce navigateur.'; }); }
 else NT.ui.hors = location.protocol === 'file:' ? 'Ouverte depuis un fichier : elle fonctionne déjà sans connexion.' : 'Cet aperçu en ligne a besoin d’une connexion.';
 
-NT.actionsC(A, F, { maj, rendre, va, dire, erreur, fichier, noterJ, garder, attendre }); NT.actionsM(A, F, { maj, rendre, va, dire, erreur }); NT.actionsS(A, { rendre, dire });
+NT.actionsC(A, F, { maj, rendre, va, dire, erreur, fichier, noterJ, garder, attendre }); NT.actionsM(A, F, { maj, rendre, va, dire, erreur }); NT.actionsS(A, { rendre, dire }); NT.actionsD(A, F, { maj, rendre, va, noterJ, sansDemo });
 const c0 = NT.stock.lire(NT.K_COFFRE);
 if (c0 && NT.coffre.perime(c0, +NT.r.purge, Date.now())) { NT.stock.effacer(NT.K_COFFRE); NT.d = NT.validerEtat(null); NT.neuf = true; setTimeout(() => dire('Données effacées à la date ou après la durée que vous aviez choisie.'), 300); }
 else if (c0) ferme = true; else { NT.d = NT.validerEtat(null); NT.neuf = true; }
