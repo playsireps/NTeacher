@@ -50,6 +50,7 @@ NT.coffre = {
     return NT.coffre.cle(code, sel, e.i).then(cle => crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(e.n) }, cle, deb64(e.c))
       .then(d => ({ donnees: NT.validerEtat(JSON.parse(new TextDecoder().decode(d))), cle: cle, sel: sel, iter: e.i })));
   }),
+  ouvrirCle: (txt, cle) => Promise.resolve().then(() => { const e = JSON.parse(txt); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(e.n) }, cle, deb64(e.c)).then(d => ({ donnees: NT.validerEtat(JSON.parse(new TextDecoder().decode(d))), cle: cle, sel: deb64(e.s), iter: e.i })); }),
   /* Fichiers échangés : même chiffrement, contenu contrôlé ensuite par le lecteur concerné. */
   ouvrirBrut: (txt, code) => Promise.resolve().then(() => { const e = JSON.parse(txt); if (!(e.i >= 100000 && e.i <= 2000000)) throw new Error('format'); return NT.coffre.cle(code, deb64(e.s), e.i).then(cle => crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(e.n) }, cle, deb64(e.c))).then(d => JSON.parse(new TextDecoder().decode(d))); }),
   perime: (txt, jours, maintenant) => { try { const e = JSON.parse(txt); return maintenant - e.vu > jours * 864e5 || (JOUR.test(e.fin) && NT.iso(new Date(maintenant)) >= e.fin); } catch (e) { return false; } }
@@ -65,13 +66,13 @@ NT.validerLecon = l => ({
 });
 NT.validerFiche = f => ({ id: okId(f.id), titre: T(f.titre, 80) || 'Fiche sans titre', theme: T(f.theme, 40), texte: T(f.texte, 4000) });
 NT.validerEtat = b => {
-  const e = { v: 3, classes: [], lecons: [], seances: [], evals: [], fiches: [], demandes: [], journal: [], accord: null, vue: { sexe: true, ne: true, cl: true, gr: true, opt: true, inf: true }, adapt: { on: false, types: [] }, rappel: false, demo: false, fin: '', sauve: '' };
+  const e = { v: 3, classes: [], lecons: [], seances: [], evals: [], fiches: [], demandes: [], journal: [], accord: null, vue: { sexe: true, ne: true, cl: true, gr: true, opt: true, inf: true }, adapt: { on: false, types: [] }, rappel: false, demo: false, fin: '', sauve: '', svF: 7, svH: 0 };
   if (NT.K) NT.K.valider(e, b && typeof b === 'object' ? b : {});
   if (NT.C) { NT.C.valider(e, {}); NT.X.valider(e, {}); }
   if (!b || typeof b !== 'object') return e;
   if (b.adapt && b.adapt.on === true) e.adapt = { on: true, types: liste(b.adapt.types, 20).map(t => ({ id: okId(t.id), nom: T(t.nom, 40) || 'Adaptation', ico: /^(reglage|sansimpact|jauge|oeil|sifflet|pause|marche|duo)$/.test(t.ico) ? t.ico : 'reglage' })) };
   Object.keys(e.vue).forEach(k => { if (b.vue && b.vue[k] === false) e.vue[k] = false; });
-  e.demo = b.demo === true; e.rappel = b.rappel === true; e.fin = JOUR.test(b.fin) ? b.fin : ''; e.sauve = JOUR.test(b.sauve) ? b.sauve : '';
+  e.demo = b.demo === true; e.rappel = b.rappel === true; e.fin = JOUR.test(b.fin) ? b.fin : ''; e.sauve = JOUR.test(b.sauve) ? b.sauve : ''; e.svF = [0, 7, 14, 30].indexOf(b.svF) >= 0 ? b.svF : 7; e.svH = typeof b.svH === 'number' ? b.svH : 0;
   if (b.accord && T(b.accord.resp, 120) && JOUR.test(b.accord.le)) e.accord = { resp: T(b.accord.resp, 120), dpo: T(b.accord.dpo, 160), base: T(b.accord.base, 200), le: b.accord.le };
   e.demandes = liste(b.demandes, 200).filter(x => JOUR.test(x.recue)).map(x => ({ id: okId(x.id), type: T(x.type, 40), recue: x.recue, faite: JOUR.test(x.faite) ? x.faite : '' }));
   e.journal = liste(b.journal, 200).map(x => ({ le: T(x.le, 20), quoi: T(x.quoi, 120) }));

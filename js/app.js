@@ -26,7 +26,7 @@ const rendre = (garde) => {
   $('vue').innerHTML = ferme ? V.verrou() : nu ? V.bienvenue() : V[page](arg);
   if (garde) { window.scrollTo(0, y); if (act && $(act)) $(act).focus(); }
   const c = document.querySelector('#nav [aria-current]'); if (c && c.parentNode.scrollWidth > c.parentNode.clientWidth) c.parentNode.scrollLeft = c.offsetLeft - 40;
-  if (page === 'carnet' && !nu) NT.apresC(); if (page === 'suggestions' && !nu) NT.apresS();
+  if (page === 'carnet' && !nu) NT.apresC(); if (page === 'suggestions' && !nu) NT.apresS(); if (page === 'partager' && !nu) NT.S.apres();
   tic();
 };
 /* Une leçon ou une fiche en cours de saisie est enregistrée avant de quitter la page ou de verrouiller. */
@@ -34,10 +34,10 @@ const brouillon = () => { if (!NT.d) return; const f = document.querySelector('f
 const noterJ = q => { const m = new Date(); NT.d.journal.push({ le: NT.iso(m) + ' ' + m.toTimeString().slice(0, 5), quoi: q }); NT.d.journal = NT.d.journal.slice(-200); };
 /* Téléchargement : par la page Claude quand elle le permet, sinon par le navigateur. */
 NT.dl = null; if (window.claude && window.claude.use) window.claude.use('downloads').then(x => { NT.dl = x; }, () => {});
-const fichier = (nom, txt, quoi) => { const fait = () => { if (quoi) { noterJ(quoi); garder(); } dire('Fichier créé : ' + nom); };
-  if (NT.dl) return NT.dl.save({ filename: nom, data: txt }).then(fait, () => dire('Téléchargement annulé ou refusé. Vous pouvez copier le texte.'));
-  if (window.claude && window.claude.use) return dire('Téléchargement indisponible ici. Copiez le texte, ou utilisez l’application depuis son dossier.');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); fait(); };
+const fichier = (nom, txt, quoi) => { const fait = () => { if (quoi) { noterJ(quoi); garder(); } dire('Fichier créé : ' + nom); return true; };
+  if (NT.dl) return NT.dl.save({ filename: nom, data: txt }).then(fait, () => { dire('Téléchargement annulé ou refusé. Vous pouvez copier le texte.'); return false; });
+  if (window.claude && window.claude.use) { dire('Téléchargement indisponible ici. Copiez le texte, ou utilisez l’application depuis son dossier.'); return false; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return fait(); };
 const nomF = s => NT.texte(s, 60).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'export';
 NT.installee = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const PAGES = ['accueil'].concat(NT.ESPACES.map(x => x[0]), ['classe', 'seance', 'lecon', 'eval', 'fiche', 'reglages', 'confidentialite', 'conformite', 'adaptations', 'accord', 'importer', 'eleve', 'documents', 'droits', 'journal', 'carnet', 'onglet', 'nouvonglet', 'colonne', 'nouvcolonne', 'lier', 'config', 'nouvconfig', 'nconnect', 'envoyer', 'depuisdf', 'suggestions', 'menuappel', 'icones', 'jeu', 'annee', 'programme', 'apsa']);
@@ -46,7 +46,7 @@ const aller = () => {
   if (m[1] === 'suggestions' && page !== 'suggestions') NT.vientDe(page);
   page = PAGES.indexOf(m[1]) >= 0 ? m[1] : 'accueil'; arg = m[2] || '';
   NT.fermerFe(); NT.uC.rev = false; NT.uC.ed = ''; if (page !== 'annee') NT.uC.an = null; if (page !== 'apsa') NT.uC.ap = null; if (page !== 'carnet') NT.uC.ch = {};
-  NT.ui.conf = ''; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect' && page !== 'envoyer') NT.uC.recu = null; if (page !== 'depuisdf') NT.uD.p = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
+  NT.ui.conf = ''; NT.ui.cop = 0; NT.ui.filE = ''; NT.uC.prop = null; NT.uC.pris = ''; if (page !== 'carnet' && page !== 'lier') NT.uC.col = ''; NT.uC.el = ''; NT.uC.aj = false; if (page !== 'nouvcolonne') NT.uC.dernier = {}; if (page !== 'nconnect' && page !== 'envoyer') NT.uC.recu = null; if (page !== 'depuisdf') NT.uD.p = null; NT.ui.sauv = ''; if (page !== 'partager') NT.ui.code = '';
   rendre(); window.scrollTo(0, 0);
   const h = $('vue').querySelector('h1'); document.title = (page === 'accueil' || ferme ? '' : h.textContent + ' – ') + 'N’Teacher';
   if (aller.fait) { $('vue').focus(); window.scrollTo(0, 0); } aller.fait = 1;
@@ -91,7 +91,7 @@ const A = {
   supSeance: id => { oter('seances', id); maj('Séance supprimée'); va('#agenda'); },
   supLecon: id => { oter('lecons', id); NT.d.seances.forEach(s => { if (s.lecon === id) s.lecon = ''; }); maj('Leçon supprimée'); va('#concevoir'); },
   supEval: id => { oter('evals', id); maj('Évaluation supprimée'); va('#evaluer'); }, supFiche: id => { oter('fiches', id); maj('Fiche supprimée'); va('#ressources'); },
-  toutEffacer: () => { NT.cle = null; NT.imp = null; NT.change = false; file = file.then(() => { NT.stock.effacer(NT.K_COFFRE); NT.stock.effacer(NT.K_REG); NT.r = NT.validerReglages(null); NT.d = NT.validerEtat(null); NT.neuf = true; ferme = false; NT.ui.conf = ''; habiller(); dire('Données et réglages effacés'); va('#accueil'); }); },
+  toutEffacer: () => { NT.cle = null; NT.imp = null; NT.change = false; file = file.then(() => { NT.stock.effacer(NT.K_COFFRE); NT.stock.effacer(NT.K_REG); NT.S.vider(); NT.r = NT.validerReglages(null); NT.d = NT.validerEtat(null); NT.neuf = true; ferme = false; NT.ui.conf = ''; habiller(); dire('Données et réglages effacés'); va('#accueil'); }); },
   pointer: v => { const [c, d, x, p] = v.split('|'), a = par(NT.d.classes, c).appels, j = a[d] || (a[d] = {}); if (j[x] === p) delete j[x]; else j[x] = p; maj(); rendre(1); },
   tousP: v => { const [c, d] = v.split('|'), k = par(NT.d.classes, c); k.appels[d] = k.appels[d] || {}; NT.vus(k).forEach(x => { if (!k.appels[d][x.id]) k.appels[d][x.id] = 'p'; }); maj(); rendre(1); },
   noter: v => { const [id, x, n] = v.split('|'), ev = par(NT.d.evals, id); if (ev.notes[x] === +n) delete ev.notes[x]; else ev.notes[x] = +n; maj(); rendre(1); },
@@ -108,8 +108,7 @@ const A = {
   projeter: () => projection(true), finProj: () => projection(false),
   coder: v => { brouillon(); const p = v.split('|'); NT.ui.quoi = v; NT.ui.code = NT.enCode(p[0], par(NT.d[p[0] + 's'], p[1])); if (page === 'partager') rendre(1); else va('#partager'); },
   copier: id => { const z = $(id); z.focus(); z.select(); const ok = () => dire('Copié'), non = () => dire('Texte sélectionné : copiez-le avec votre appareil'); if (navigator.clipboard) navigator.clipboard.writeText(z.value).then(ok, non); else if (document.execCommand('copy')) ok(); else non(); },
-  sauver: () => garder().then(() => { NT.ui.sauv = NT.stock.lire(NT.K_COFFRE) || ''; NT.d.sauve = NT.iso(new Date()); noterJ('Sauvegarde chiffrée créée'); garder(); rendre(1); }),
-  sauvFichier: () => fichier('NTeacher-sauvegarde-' + NT.iso(new Date()) + '.txt', NT.ui.sauv),
+  sauver: () => garder().then(() => { NT.ui.sauv = NT.stock.lire(NT.K_COFFRE) || ''; rendre(1); }),
   regler: v => { const p = v.split('|'); NT.r[p[0]] = p[1]; NT.r = NT.validerReglages(NT.r); NT.stock.ecrire(NT.K_REG, JSON.stringify(NT.r)); habiller(); rendre(1); },
   srcA: v => { NT.ui.typA = val('ad-t'); const d = val('ad-du'); NT.ui.src = v; rendre(1); $('ad-du').value = d; },
   supA: v => { const p = v.split('_'); NT.d.classes.forEach(c => { const x = par(c.eleves, p[0]); if (x) x.ad = x.ad.filter(a => a.id !== p[1]); }); maj('Adaptation supprimée'); rendre(1); },
@@ -188,9 +187,8 @@ const F = {
     const debut = NT.neuf; if (NT.d.demo) sansDemo(); NT.d.fin = val('n-3'); attendre($('b-prot'), 'Protection en cours…'); const s = crypto.getRandomValues(new Uint8Array(16));
     NT.coffre.cle(c, s, NT.ITER).then(k => { adopter({ donnees: NT.d, cle: k, sel: s, iter: NT.ITER }); NT.stock.ecrire(NT.K_REG, JSON.stringify(NT.r)); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return garder(); }).then(() => { const ok = NT.stock.lire(NT.K_COFFRE); if (!ok) NT.cle = null; NT.neuf = false; if (!(debut && ok)) rendre(); dire(ok ? 'Données chiffrées et enregistrées' : 'Cet appareil refuse l’enregistrement.'); if (ok && (NT.imp || debut)) va('#importer'); }); },
   ouvrir: () => { attendre($('b-ouv'), 'Ouverture…'); const pause = essais >= 3 ? Math.min(30, 5 * (essais - 2)) * 1000 : 0, c = val('code');
-    setTimeout(() => NT.coffre.ouvrir(NT.stock.lire(NT.K_COFFRE), c).then(o => { essais = 0; adopter(o); ferme = false; garder(); aller(); },
-      () => { essais++; $('b-ouv').disabled = false; $('b-ouv').textContent = 'Ouvrir'; $('code').value = ''; $('code').focus(); erreur('err', 'Ce code n’ouvre pas les données.' + (essais >= 3 ? ' La prochaine réponse sera retardée.' : '')); }), pause); },
-  restaurer: () => { NT.coffre.ouvrir(val('w-c').trim(), val('w-p')).then(o => { adopter(o); NT.neuf = false; noterJ('Sauvegarde restaurée'); garder(); dire('Sauvegarde restaurée. Son code protège maintenant cet appareil.'); va('#accueil'); }, () => erreur('err2', 'Sauvegarde ou code incorrect. Rien n’a été modifié.')); }
+    const t0 = NT.stock.lire(NT.K_COFFRE); setTimeout(() => NT.coffre.ouvrir(t0, c).then(o => { essais = 0; adopter(o); ferme = false; NT.S.ouverture(t0, o.donnees).then(NT.S.auto); garder(); aller(); },
+      () => { essais++; $('b-ouv').disabled = false; $('b-ouv').textContent = 'Ouvrir'; $('code').value = ''; $('code').focus(); erreur('err', 'Ce code n’ouvre pas les données.' + (essais >= 3 ? ' La prochaine réponse sera retardée.' : '')); }), pause); }
 };
 document.addEventListener('submit', ev => { ev.preventDefault(); F[ev.target.dataset.f](ev.target.dataset.v); });
 window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); NT.poser = ev; if ((NT.neuf && page === 'accueil' && !(document.activeElement && document.activeElement.form)) || page === 'reglages') rendre(1); });
@@ -203,9 +201,9 @@ if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => { NT.ui.hors = 'Prête à fonctionner hors connexion.'; if (page === 'reglages') rendre(1); }, () => { NT.ui.hors = 'Mode hors connexion indisponible dans ce navigateur.'; }); }
 else NT.ui.hors = location.protocol === 'file:' ? 'Ouverte depuis un fichier : elle fonctionne déjà sans connexion.' : 'Cet aperçu en ligne a besoin d’une connexion.';
 
-NT.actionsC(A, F, { maj, rendre, va, dire, erreur, fichier, noterJ, garder, attendre }); NT.actionsM(A, F, { maj, rendre, va, dire, erreur }); NT.actionsS(A, { rendre, dire }); NT.actionsD(A, F, { maj, rendre, va, noterJ, sansDemo }); NT.actionsA(A, F, { maj, rendre, va, dire, erreur });
+NT.actionsC(A, F, { maj, rendre, va, dire, erreur, fichier, noterJ, garder, attendre }); NT.actionsM(A, F, { maj, rendre, va, dire, erreur }); NT.actionsS(A, { rendre, dire }); NT.actionsD(A, F, { maj, rendre, va, noterJ, sansDemo }); NT.actionsA(A, F, { maj, rendre, va, dire, erreur }); NT.actionsV(A, F, { rendre, dire, erreur, garder, noterJ, fichier, adopter, va });
 const c0 = NT.stock.lire(NT.K_COFFRE);
-if (c0 && NT.coffre.perime(c0, +NT.r.purge, Date.now())) { NT.stock.effacer(NT.K_COFFRE); NT.d = NT.validerEtat(null); NT.neuf = true; setTimeout(() => dire('Données effacées à la date ou après la durée que vous aviez choisie.'), 300); }
+if (c0 && NT.coffre.perime(c0, +NT.r.purge, Date.now())) { NT.stock.effacer(NT.K_COFFRE); NT.S.vider(); NT.d = NT.validerEtat(null); NT.neuf = true; setTimeout(() => dire('Données effacées à la date ou après la durée que vous aviez choisie.'), 300); }
 else if (c0) ferme = true; else { NT.d = NT.validerEtat(null); NT.neuf = true; }
-habiller(); aller();
+habiller(); aller(); NT.S.menage();
 }
