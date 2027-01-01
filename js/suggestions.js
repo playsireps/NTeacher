@@ -23,7 +23,7 @@ const sugMessage = (cfg, st) => { const t = SUG_TYPES.filter(x => x[0] === st.ty
 /* '' si le message est prêt, sinon ce qu'il reste à faire */
 const sugManque = (st, eleves) => { const n = sugNoms(st, eleves).filter(x => (st.vus || []).indexOf(x) < 0); if (n.length) st.faux = false; return n.length ? { noms: n, txt: 'Votre message contient ' + n.map(x => '« ' + x + ' »').join(', ') + ', comme un élève de vos classes. Remplacez par un exemple inventé.' } : st.msg.trim().length < 10 ? { txt: 'Écrivez au moins quelques mots pour préparer le message.' } : null; };
 
-NT.VERSION = '0.7'; NT.PUBLIE = '2026-12-26';
+NT.VERSION = '0.8'; NT.PUBLIE = '2027-01-01';
 const V = NT.V, F = NT.O, e = NT.esc, $ = i => document.getElementById(i);
 const CFG = { nom: 'N’Teacher', get version() { return NT.VERSION; }, get date() { return NT.PUBLIE; },
   parties: [['Général', [['general', 'Général'], ['accueil', 'Accueil et menu'], ['reglages', 'Réglages et code'], ['sauvegarde', 'Sauvegarde et changement d’appareil'], ['installation', 'Installation, hors connexion']]],
